@@ -7,3 +7,8 @@
 @media(max-width:800px){.knou-lesson-body{grid-template-columns:1fr;gap:40px}.knou-sources{position:static}}
 @media(max-width:620px){.knou-header{gap:10px;padding:12px 18px}.knou-main{width:min(100% - 32px,1120px);padding-top:36px}.knou-subject-heading{display:block}.knou-subject-heading a{margin-top:24px}.knou-subject-heading h1{font-size:40px}.knou-status{grid-template-columns:1fr}.knou-status>div{min-height:112px;border-left:0;border-top:1px solid var(--kn-line);padding:20px 0}.knou-status>div:first-child{border-top:0}.knou-status>div:last-child{grid-column:auto}.knou-index li a{grid-template-columns:1fr auto;gap:6px 12px}.knou-index li span{grid-column:1/-1}.knou-item-page{grid-template-columns:1fr}.knou-item-page>div{padding:18px 0;border-right:0;border-bottom:1px solid var(--kn-line)}.knou-footer{padding:16px 18px}}
 @media(prefers-reduced-motion:reduce){.knou-header{backdrop-filter:none}}
+
+.knou-finals-link {
+  flex: none;
+  text-decoration: none;
+}

@@ -42,7 +42,11 @@
 .workspace-choice + .workspace-choice { border-left: 1px solid var(--work-ink); }
 .workspace-choice:nth-child(3) { border-left: 0; border-top: 1px solid var(--work-ink); }
 .workspace-choice:nth-child(4) { border-top: 1px solid var(--work-ink); }
-.workspace-choice:nth-child(5) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--work-ink); }
+.workspace-choice:nth-child(5) { border-left: 0; border-top: 1px solid var(--work-ink); }
+.workspace-choice-workout { border-top: 1px solid var(--work-ink); background: #d9e9e2; }
+.workspace-choice-workout .workspace-choice-title { margin-top: auto; }
+.workspace-choice-workout:hover, .workspace-choice-workout:focus-visible { background: #142b26; color: #fff; }
+.workspace-choice-workout:hover .workspace-choice-detail, .workspace-choice-workout:focus-visible .workspace-choice-detail { color: #dcf0e7; }
 .workspace-choice-index,
 .workspace-choice-detail { font-size: 11px; letter-spacing: .03em; }
 .workspace-choice-index { font-family: var(--mono); }

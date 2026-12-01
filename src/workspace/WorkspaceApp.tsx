@@ -16,6 +16,7 @@ import { MoneyWorkspace } from "./money/MoneyWorkspace";
 import { resolveMoneyPage } from "./money/navigation.mjs";
 import { EnglishWorkspace } from "./english/EnglishWorkspace";
 import { KnouWorkspace } from "./knou/KnouWorkspace";
+import WorkoutPage from "./workout/WorkoutPage";
 import "./workspace.css";
 
 const DevHandbook = lazy(() => import("../App"));
@@ -54,7 +55,7 @@ export default function WorkspaceApp() {
   }, []);
 
   useEffect(() => {
-    document.title = route === "money" ? `${resolveMoneyPage(pathname)?.lesson?.[1] || "재테크 기초"} — Money Notes` : route === "english" ? `${pathname.split("/")[2] || "Word"} — English Notes` : route === "knou" ? "방통대 — 2026학년도 2학기" : route === "core" ? "Core — Design & Development" : route === "dev" ? "Dev Handbook" : route === "home" ? "Dev / Brand / 재테크 / English / 방통대 — Workspace" : route === "not-found" ? "페이지를 찾을 수 없습니다" : `${route === "products" ? "상품과 가격" : route === "deliverables" ? "산출물 목록" : route === "guide" ? "가이드와 인계" : route === "questionnaire" ? "사전설문" : route === "design-brief" ? "Design Brief" : route === "case-study" ? "Case Study" : route === "specs" ? "인쇄 / Web 규격" : route === "web" ? "Web" : "Branding"} — Brand Workspace`;
+    document.title = route === "workout" ? "오늘의 60분 운동" : route === "money" ? `${resolveMoneyPage(pathname)?.lesson?.[1] || "재테크 기초"} — Money Notes` : route === "english" ? `${pathname.split("/")[2] || "Word"} — English Notes` : route === "knou" ? "방통대 — 2026학년도 2학기" : route === "core" ? "Core — Design & Development" : route === "dev" ? "Dev Handbook" : route === "home" ? "Dev / Brand / 재테크 / English / 방통대 — Workspace" : route === "not-found" ? "페이지를 찾을 수 없습니다" : `${route === "products" ? "상품과 가격" : route === "deliverables" ? "산출물 목록" : route === "guide" ? "가이드와 인계" : route === "questionnaire" ? "사전설문" : route === "design-brief" ? "Design Brief" : route === "case-study" ? "Case Study" : route === "specs" ? "인쇄 / Web 규격" : route === "web" ? "Web" : "Branding"} — Brand Workspace`;
     if (pathname !== previousPath.current) {
       window.scrollTo({ top: 0, behavior: "instant" });
       document.querySelector<HTMLElement>("[data-route-heading]")?.focus({ preventScroll: true });
@@ -64,6 +65,7 @@ export default function WorkspaceApp() {
   }, [pathname, route]);
 
   if (route === "dev") return <Suspense fallback={<main className="workspace-loading" role="status">Dev Handbook을 불러오는 중입니다.</main>}><DevHandbook /></Suspense>;
+  if (route === "workout") return <WorkoutPage />;
   if (route === "core") return <CorePage />;
   if (route === "money") return <MoneyWorkspace pathname={pathname} />;
   if (route === "english") return <EnglishWorkspace pathname={pathname} />;
@@ -79,7 +81,7 @@ export default function WorkspaceApp() {
 
   return (
     <div className="workspace-landing">
-      <header className="workspace-masthead"><span>HAEUN / WORKSPACE</span><span>DESIGN · DEVELOPMENT · MONEY · ENGLISH · KNOU</span></header>
+      <header className="workspace-masthead"><span>HAEUN / WORKSPACE</span><span>DESIGN · DEVELOPMENT · MONEY · ENGLISH · KNOU · WORKOUT</span></header>
       <main className="workspace-entry">
         <p className="workspace-eyebrow">LEARN. MAKE. MANAGE.</p>
         {route === "not-found" && <h1 tabIndex={-1} data-route-heading>페이지를 찾을 수 없습니다.</h1>}
@@ -114,6 +116,11 @@ export default function WorkspaceApp() {
             <span className="workspace-choice-title">방통대 <ArrowUpRight aria-hidden /></span>
             <span>2026학년도 2학기 학습 공간</span>
             <span className="workspace-choice-detail">6개 과목 · 수업 · 과제 · 시험 일정</span>
+          </a>
+          <a className="workspace-choice workspace-choice-workout" href="/workout" data-workspace-link>
+            <span className="workspace-choice-title">운동 <ArrowUpRight aria-hidden /></span>
+            <span>오늘의 60분 운동 루틴</span>
+            <span className="workspace-choice-detail">구간 타이머 · 세트 체크 · 운동 메모</span>
           </a>
         </nav>
         <p className="workspace-core-link"><a href="/core" data-workspace-link>Core — 디자인과 개발을 연결하는 나의 방향 <ArrowUpRight size={15} aria-hidden /></a></p>
