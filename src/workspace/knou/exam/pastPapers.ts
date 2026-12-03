@@ -10,6 +10,7 @@ export const pastPapers: Partial<Record<string, readonly PaperLink[]>> = {
   ],
   자료구조: [
     ["2017–2019년 2학기 기말 · 문제와 정답", "https://codingdodo.tistory.com/4"],
+    ["2014–2018년 2학기 기말 · 문제지 스캔", "https://www.slideshare.net/slideshow/20142018-184797254/184797254"],
     ["2004–2018년 2학기 기말 · 문제지 모음", "https://html6.tistory.com/37"],
     ["2011–2018년 2학기 기말 · 정답표", "https://html6.tistory.com/3"],
     ["2018년 2학기 기말 · 온라인 풀이", "https://html6.tistory.com/36"],

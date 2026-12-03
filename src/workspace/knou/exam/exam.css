@@ -3,7 +3,6 @@
   padding-top: 1.5rem;
 }
 
-.knou-exam-filters,
 .knou-exam-actions,
 .knou-exam-progress {
   display: flex;
@@ -12,13 +11,33 @@
 }
 
 .knou-exam-filters {
+  display: grid;
+  gap: 1.25rem;
   margin: 1.5rem 0;
 }
 
-.knou-exam-filters label {
-  display: grid;
-  gap: 0.25rem;
+.knou-exam-filters fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.knou-exam-filters legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
   font-weight: 600;
+}
+
+.knou-exam-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.knou-exam-lecture-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 
 .knou-exam-papers {
@@ -40,7 +59,6 @@
   margin-bottom: 0;
 }
 
-.knou-exam select,
 .knou-exam button {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -58,6 +76,87 @@
 .knou-exam button:enabled:hover {
   border-color: var(--kn-accent);
   background: var(--kn-paper);
+}
+
+.knou-exam-filter-options button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.125rem;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.knou-exam-filter-options button small {
+  color: var(--kn-muted);
+  font-size: 0.75rem;
+}
+
+.knou-exam-filter-options button[aria-pressed="true"] {
+  border-color: var(--kn-accent);
+  background: var(--kn-accent);
+  color: #fff;
+}
+
+.knou-exam-filter-options button[aria-pressed="true"] small {
+  color: inherit;
+}
+
+.knou-exam-records {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--kn-line);
+  background: #f7faf8;
+}
+
+.knou-exam-records-heading,
+.knou-exam-records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.knou-exam-records-heading {
+  justify-content: space-between;
+}
+
+.knou-exam-records-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.knou-exam-records-heading span,
+.knou-exam-records p {
+  font-size: 0.875rem;
+  color: var(--kn-muted);
+}
+
+.knou-exam-records p {
+  margin: 0.5rem 0;
+}
+
+.knou-exam-records-actions button {
+  font-size: 0.875rem;
+}
+
+.knou-exam-records-actions button:last-child:enabled {
+  border-color: var(--kn-accent);
+  color: var(--kn-accent);
+  font-weight: 600;
+}
+
+.knou-exam-records textarea {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--kn-line);
+  background: #fff;
+  color: var(--kn-ink);
+  font: inherit;
 }
 
 .knou-exam button:disabled {
@@ -85,6 +184,7 @@
   margin: 1rem 0;
   font-size: 1.25rem;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .knou-exam-choices {
@@ -126,6 +226,60 @@
 
 .knou-exam-feedback p {
   margin: 0.375rem 0 0;
+}
+
+.knou-exam-choice-explanations {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.knou-exam-choice-explanations li {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--kn-line);
+  background: #fff;
+}
+
+.knou-exam-choice-explanations li[data-result="correct"] {
+  border-color: var(--kn-accent);
+  background: var(--kn-paper);
+  color: var(--kn-accent);
+}
+
+.knou-exam-choice-explanations li[data-result="wrong"] {
+  border-color: #d7a29b;
+  background: #fff5f3;
+  color: #783a32;
+}
+
+.knou-exam-choice-explanations li[data-result="wrong"][data-selected] {
+  border-color: #983f34;
+  background: #fbe3df;
+  box-shadow: inset 3px 0 #983f34;
+}
+
+.knou-exam-explanation-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.knou-exam-explanation-verdict {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kn-muted);
+}
+
+.knou-exam-choice-explanations li[data-result="correct"] .knou-exam-explanation-verdict {
+  color: var(--kn-accent);
+}
+
+.knou-exam-choice-explanations li[data-result="wrong"] .knou-exam-explanation-verdict {
+  color: #783a32;
 }
 
 .knou-exam-actions {
