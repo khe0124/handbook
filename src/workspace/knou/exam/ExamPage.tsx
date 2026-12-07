@@ -1,102 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { pastPapers } from "./pastPapers";
 import { pastPaperPractice } from "./pastPaperPractice";
 import {
   EXAM_STORAGE_KEY, attemptScore, currentAttempt, parseRecords, restartRound,
-  roundSignature, saveAnswer, updateAttempt, refreshRecordExplanations,
-  type ExamAttempt, type ExamQuestion, type ExamRecords, type RoundInfo,
+  roundSignature, saveAnswer, updateAttempt, refreshRecordExplanations, submitMock, expireMocks,
+  type ExamQuestion, type ExamRecords, type RoundInfo, type CustomRound,
 } from "./examRecords";
 import { ExamResultExport } from "./ExamResultExport";
 import questionBank from "./questionBank.json";
+import { curricula, curriculumUnits, sampleMock, sampleReview } from "./curriculum";
+import { ExamRound } from "./ExamRound";
+import { CurriculumPanel } from "./CurriculumPanel";
 import "./exam.css";
 
-const choiceLabels = ["①", "②", "③", "④"];
 const totalQuestions = questionBank.reduce(
-  (total, subject) => total + subject.rounds.flat().length + (pastPaperPractice[subject.name]?.questions.length ?? 0),
+  (total, subject) => total + subject.rounds.flat().length + (pastPaperPractice[subject.name]?.questions.length ?? 0) + curricula[subject.name].units.flatMap(unit => unit.questions).length,
   0,
 );
-
-type ExamRoundProps = {
-  questions: ExamQuestion[];
-  attempt: ExamAttempt | undefined;
-  onMove: (position: number) => void;
-  onAnswer: (question: ExamQuestion, index: number) => void;
-  onRestart: () => void;
-};
-
-function ExamRound({ questions, attempt, onMove, onAnswer, onRestart }: ExamRoundProps) {
-  const position = Math.min(attempt?.position ?? 0, questions.length - 1);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const question = questions[position];
-  const answer = attempt?.answers[question.id]?.selectedIndex;
-  const answered = answer !== undefined;
-  const correct = answer === question.answerIndex;
-  const explanationIndices = answered && !correct ? [answer, question.answerIndex] : [question.answerIndex];
-  const { answered: answeredCount, correct: correctCount, wrong: wrongCount } = attemptScore(attempt);
-
-  const move = (nextPosition: number) => {
-    onMove(nextPosition);
-    heading.current?.focus();
-  };
-
-  return (
-    <section className="knou-exam-card" aria-labelledby="knou-exam-question">
-      <div className="knou-exam-progress">
-        <div className="knou-exam-question-progress">
-          <span>문제 {position + 1} / {questions.length}</span>
-          {question.difficulty && <span className="knou-exam-difficulty" data-level={question.difficulty}>난이도 {question.difficulty}</span>}
-        </div>
-        <span role="status">응답 {answeredCount} / {questions.length} · 정답 {correctCount} · 오답 {wrongCount}</span>
-      </div>
-      <h2 id="knou-exam-question" ref={heading} tabIndex={-1}>{question.question}</h2>
-      <ul className="knou-exam-choices">
-        {question.choices.map((choice, index) => (
-          <li key={index}>
-            <button
-              type="button"
-              disabled={answered}
-              data-result={answered && index === question.answerIndex ? "correct" : answered && index === answer ? "wrong" : undefined}
-              onClick={() => onAnswer(question, index)}
-            >
-              <span>{choiceLabels[index]}</span>
-              <span>{choice}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div role="status">
-        {answered && (
-          <div className="knou-exam-feedback">
-            <strong>{correct ? "정답입니다." : "오답입니다."} {choiceLabels[question.answerIndex]} {question.choices[question.answerIndex]}</strong>
-            <ol className="knou-exam-choice-explanations" aria-label="보기별 해설">
-              {explanationIndices.map((index) => (
-                <li key={index} data-result={index === question.answerIndex ? "correct" : "wrong"} data-selected={index === answer || undefined}>
-                  <div className="knou-exam-explanation-title">
-                    <strong>{choiceLabels[index]} {question.choices[index]}</strong>
-                    <span className="knou-exam-explanation-verdict">{index === question.answerIndex ? "정답 해설" : "오답 해설"}{index === answer ? " · 내 선택" : ""}</span>
-                  </div>
-                  <p>{question.choiceExplanations[index]}</p>
-                </li>
-              ))}
-            </ol>
-            {question.reference && (
-              <p className="knou-exam-source">
-                <a href={question.reference.href} target="_blank" rel="noreferrer">{question.reference.label}</a>
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="knou-exam-actions">
-        <button type="button" disabled={position === 0} onClick={() => move(position - 1)}>이전 문제</button>
-        {answeredCount === questions.length && (
-          <button type="button" onClick={() => { onRestart(); heading.current?.focus(); }}>다시 풀기</button>
-        )}
-        <button type="button" disabled={position === questions.length - 1} onClick={() => move(position + 1)}>다음 문제</button>
-      </div>
-    </section>
-  );
-}
 
 function makeRound(subject: string, key: string, label: string, questions: ExamQuestion[]) {
   const info: RoundInfo = { key: `${subject}:${key}`, subject, label, total: questions.length, signature: roundSignature(questions) };
@@ -109,13 +29,38 @@ const examSubjects = questionBank.map((subject) => {
     subject.name, `round-${index + 1}`, subject.roundLabels?.[index] ?? `${index + 1}회`, questions,
   ));
   if (practice) rounds.push(makeRound(subject.name, "past", "기출 변형", practice.questions));
-  return { ...subject, examRounds: rounds, practice };
+  const bank = [...subject.rounds.flat(), ...(practice?.questions ?? []), ...curricula[subject.name].units.flatMap(unit => unit.questions)];
+  const units = curriculumUnits(subject.name, bank).map(unit => makeRound(subject.name, `unit-${unit.number}`, `${unit.number}단원 · ${unit.title}`, unit.pool));
+  rounds.push(makeRound(subject.name, "supplement", "범위 보강", curricula[subject.name].units.flatMap(unit => unit.questions)));
+  return { ...subject, examRounds: rounds, unitRounds: units, bank, practice };
 });
+
+function customRound(subject: typeof examSubjects[number], stored: CustomRound) {
+  const lookup = new Map(subject.bank.map(q => [q.id, q]));
+  const questions = stored.questionIds.flatMap(id => {
+    const q = lookup.get(id);
+    return q ? [q] : [];
+  });
+  if (questions.length !== stored.questionIds.length || (stored.mode === "mock" && questions.length !== 25)) return undefined;
+  const round = makeRound(subject.name, stored.key, stored.mode === "mock" ? "실전 랜덤 모의고사" : "취약 단원 복습", questions);
+  round.info.mode = stored.mode;
+  return round;
+}
+
+function allRounds(subject: typeof examSubjects[number], records: ExamRecords) {
+  return [...subject.examRounds, ...subject.unitRounds, ...(records.customRounds ?? [])
+    .filter(r => r.subject === subject.name)
+    .flatMap(r => {
+      const round = customRound(subject, r);
+      // A changed question bank invalidates a custom form, but preserves its historical answers.
+      return round && currentAttempt(records, round.info) ? [round] : [];
+    })];
+}
 
 function loadRecords(): ExamRecords {
   try {
     const records = parseRecords(localStorage.getItem(EXAM_STORAGE_KEY));
-    return refreshRecordExplanations(records, examSubjects.flatMap((subject) => subject.examRounds));
+    return refreshRecordExplanations(records, examSubjects.flatMap((subject) => allRounds(subject, records)));
   } catch {
     return parseRecords(null);
   }
@@ -124,8 +69,10 @@ function loadRecords(): ExamRecords {
 export default function ExamPage() {
   const [records, setRecords] = useState(loadRecords);
   const [saveFailed, setSaveFailed] = useState(false);
-  const subject = examSubjects.find((item) => item.examRounds.some(({ info }) => info.key === records.selectedRound)) ?? examSubjects[0];
-  const round = subject.examRounds.find(({ info }) => info.key === records.selectedRound) ?? subject.examRounds[0];
+  const [now, setNow] = useState(Date.now);
+  const subject = examSubjects.find((item) => allRounds(item, records).some(({ info }) => info.key === records.selectedRound)) ?? examSubjects[0];
+  const availableRounds = allRounds(subject, records);
+  const round = availableRounds.find(({ info }) => info.key === records.selectedRound) ?? subject.examRounds[0];
   const attempt = currentAttempt(records, round.info);
   const papers = pastPapers[subject.name];
   const practice = subject.practice;
@@ -140,13 +87,49 @@ export default function ExamPage() {
     }
   }, [records]);
 
+  const activeMock = round.info.mode === "mock" && !attempt?.submittedAt;
+  const pendingMock = records.attempts.some(a => a.mode === "mock" && !a.submittedAt);
+  useEffect(() => {
+    if (!pendingMock) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [pendingMock]);
+  useEffect(() => {
+    // Expire background mock sessions too; refreshing or switching subjects cannot pause the timer.
+    if (records.attempts.some(a => a.mode === "mock" && !a.submittedAt && a.deadline !== undefined && now >= a.deadline)) {
+      setRecords(previous => expireMocks(previous, now));
+    }
+  }, [now, records.attempts]);
+
+  const startCustom = (mode: "mock" | "review") => {
+    const pending = availableRounds.find(r => r.info.mode === "mock" && !currentAttempt(records, r.info)?.submittedAt);
+    if (mode === "mock" && pending) {
+      setRecords(previous => ({ ...previous, selectedRound: pending.info.key }));
+      return;
+    }
+    const questions = mode === "mock" ? sampleMock(subject.name, subject.bank) : sampleReview(subject.name, subject.bank, records.attempts);
+    if (!questions.length) return;
+    const stored: CustomRound = { key: `${mode}-${crypto.randomUUID()}`, subject: subject.name, mode, questionIds: questions.map(q => q.id) };
+    const created = customRound(subject, stored);
+    if (!created) return;
+    setNow(Date.now());
+    setRecords(previous => ({
+      ...restartRound(previous, created.info),
+      // Keep the newest active form of each kind. Historical answer snapshots stay in attempts.
+      customRounds: [...(previous.customRounds ?? []).filter(r => r.subject !== subject.name || r.mode !== mode), stored],
+      selectedRound: created.info.key,
+    }));
+  };
+
   const selectRound = (key: string) => setRecords((previous) => (
     previous.selectedRound === key ? previous : { ...previous, selectedRound: key }
   ));
 
   return (
     <div className="knou-exam">
-      <p>연습 문제은행 {questionBank.length}과목 · 총 {totalQuestions}문항. 보기를 고르면 선택한 답의 해설을 확인할 수 있습니다.</p>
+      <p>연습 문제은행 {questionBank.length}과목 · 총 {totalQuestions}문항. 연습에서는 답을 고르면 해설을, 실전 모의고사에서는 제출 후 해설을 확인할 수 있습니다.</p>
       <div className="knou-exam-filters">
         <fieldset>
           <legend>과목</legend>
@@ -169,7 +152,7 @@ export default function ExamPage() {
         <fieldset>
           <legend>{subject.roundLabels ? "강의" : "회차"}</legend>
           <div className={`knou-exam-filter-options${subject.roundLabels ? " knou-exam-lecture-options" : ""}`}>
-            {subject.examRounds.map(({ info }) => {
+            {[...subject.examRounds, ...availableRounds.filter(r => r.info.mode || (r.info.key === round.info.key && r.info.key.includes(":unit-")))].map(({ info }) => {
               const progress = attemptScore(currentAttempt(records, info));
               return (
                 <button key={info.key} type="button" aria-pressed={round.info.key === info.key} onClick={() => selectRound(info.key)}>
@@ -181,14 +164,18 @@ export default function ExamPage() {
           </div>
         </fieldset>
       </div>
-      {round.questions.every((question) => question.difficulty) && (
+      {(!activeMock) && <CurriculumPanel subject={subject.name} bank={subject.bank} attempts={records.attempts}
+        onUnit={number => selectRound(`${subject.name}:unit-${number}`)}
+        onMock={() => startCustom("mock")} onReview={() => startCustom("review")} />}
+      {activeMock && <p className="knou-exam-curriculum-meta">실전 모의고사 진행 중 · 다른 회차로 이동해도 시간은 계속 흐릅니다.{saveFailed && " · 저장 실패: 새로고침하지 마세요."}</p>}
+      {!activeMock && round.questions.every((question) => question.difficulty) && (
         <p className="knou-exam-difficulty-summary">
           난이도 추정 · {["하", "중", "상"].map((level) => `${level} ${round.questions.filter((question) => question.difficulty === level).length}문항`).join(" · ")}
           <small>하: 개념 확인 / 중: 적용·단일 계산 / 상: 복합 계산·실행 추적</small>
         </p>
       )}
-      <ExamResultExport key={round.info.key} attempts={records.attempts} current={attempt} roundLabel={round.info.label} saveFailed={saveFailed} />
-      <details className="knou-exam-papers" key={subject.name}>
+      {!activeMock && <ExamResultExport key={`export:${round.info.key}`} attempts={records.attempts.filter(a => a.mode !== "mock" || a.submittedAt)} current={activeMock ? undefined : attempt} roundLabel={round.info.label} saveFailed={saveFailed} />}
+      {!activeMock && <details className="knou-exam-papers" key={subject.name}>
         <summary>{subject.name} 과년도 기출 자료</summary>
         {practice && <p>{practice.summary}</p>}
         {papers ? (
@@ -201,17 +188,22 @@ export default function ExamPage() {
           <p>공개 검색에서 연도와 학기가 확인되는 기말 기출 문제지를 찾지 못했습니다.</p>
         )}
         <p><a href="https://ucampus.knou.ac.kr/" target="_blank" rel="noreferrer">U-KNOU 캠퍼스</a> → 해당 과목 → 강의 자료실</p>
-      </details>
+      </details>}
       <ExamRound
-        key={round.info.key}
+        key={`questions:${round.info.key}`}
         questions={round.questions}
         attempt={attempt}
         onMove={(position) => setRecords((previous) => updateAttempt(previous, round.info, (active) => ({ ...active, position })))}
         onAnswer={(question, index) => setRecords((previous) => saveAnswer(previous, round.info, question, index))}
-        onRestart={() => setRecords((previous) => restartRound(previous, round.info))}
+        now={now}
+        fallbackSource={subject.source ?? "제공된 과목별 문제은행 PDF 기반 예상문제"}
+        onSubmit={() => setRecords(previous => submitMock(previous, round.info))}
+        onRestart={() => round.info.mode === "mock" ? startCustom("mock") : setRecords((previous) => restartRound(previous, round.info))}
       />
       <p className="knou-exam-source">
-        {isPractice && practice ? (
+        {round.info.mode || round.info.key.includes(":unit-") || round.info.key.endsWith(":supplement") ? (
+          <>공식 범위에 맞춘 연습문제 · 과거 기출 변형과 새 교과 범위 기반 예상문제를 구분해 출처 표시</>
+        ) : isPractice && practice ? (
           <>기출 출제 유형을 바탕으로 새로 작성한 문제. {practice.summary}</>
         ) : `출처 · ${subject.source ?? "2026학년도 2학기 대비 과목별 문제은행 PDF"}`}
       </p>

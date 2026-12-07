@@ -325,3 +325,101 @@
 .knou-exam-actions button:last-child {
   margin-left: auto;
 }
+
+.knou-exam-curriculum {
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--kn-line);
+  background: var(--kn-paper);
+}
+.knou-exam-curriculum h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.knou-exam-curriculum-meta {
+  font-size: 0.875rem;
+  color: var(--kn-muted);
+  overflow-wrap: anywhere;
+}
+.knou-exam-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.knou-exam-study-actions button {
+  flex: 1 1 12rem;
+  text-align: left;
+  font-weight: 600;
+}
+.knou-exam-study-actions button:first-child {
+  color: #fff;
+  background: var(--kn-accent);
+  border-color: var(--kn-accent);
+}
+.knou-exam-study-actions button:first-child:hover {
+  color: var(--kn-accent);
+  background: #fff;
+}
+.knou-exam-study-actions small, .knou-exam-unit-list small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.knou-exam-curriculum summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.knou-exam-unit-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+  padding: 0;
+}
+.knou-exam-unit-list button {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.knou-exam-unit-list small {
+  color: var(--kn-muted);
+  margin-top: 0.25rem;
+}
+.knou-exam-mock-status {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+  border: 1px solid var(--kn-line);
+  align-items: baseline;
+}
+.knou-exam-mock-status span {
+  font-size: 0.875rem;
+  color: var(--kn-muted);
+}
+.knou-exam-question-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+  gap: 0.25rem;
+  margin-block: 0.75rem;
+}
+.knou-exam-question-nav button {
+  padding: 0.25rem;
+}
+.knou-exam-question-nav button[data-answered="true"] {
+  background: var(--kn-paper);
+  border-color: var(--kn-accent);
+  font-weight: 600;
+}
+.knou-exam-question-nav button[aria-current="step"] {
+  background: var(--kn-accent);
+  color: #fff;
+}
+.knou-exam-choices button[aria-pressed="true"] {
+  border-color: var(--kn-accent);
+  background: var(--kn-paper);
+  box-shadow: inset 0 0 0 1px var(--kn-accent);
+}

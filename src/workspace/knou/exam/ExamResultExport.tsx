@@ -36,10 +36,10 @@ export function ExamResultExport({ attempts, current, roundLabel, saveFailed }: 
       </div>
       <p>누적 응답 {totals.answered}건 · 누적 오답 {totals.wrong}건</p>
       <div className="knou-exam-records-actions">
-        <button type="button" disabled={!current || attemptScore(current).answered === 0} onClick={() => current && void copy([current], false, roundLabel)}>
+        <button type="button" disabled={!current || (attemptScore(current).answered === 0 && !current.submittedAt)} onClick={() => current && void copy([current], false, roundLabel)}>
           현재 결과 JSON 복사
         </button>
-        <button type="button" disabled={totals.answered === 0} onClick={() => void copy(attempts, false, "전체 결과")}>
+        <button type="button" disabled={totals.answered === 0 && !attempts.some(a => a.submittedAt)} onClick={() => void copy(attempts, false, "전체 결과")}>
           전체 결과 JSON 복사
         </button>
         <button type="button" disabled={totals.wrong === 0} onClick={() => void copy(attempts, true, "오답노트")}>

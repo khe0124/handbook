@@ -15,6 +15,7 @@ export type RoundInfo = {
   label: string;
   total: number;
   signature: string;
+  mode?: "mock" | "review";
 };
 
 type AnswerRecord = Omit<ExamQuestion, "choiceExplanations"> & {
@@ -28,12 +29,17 @@ export type ExamAttempt = RoundInfo & {
   updatedAt: string;
   position: number;
   answers: Record<string, AnswerRecord>;
+  submittedAt?: string;
+  deadline?: number;
 };
+
+export type CustomRound = { key: string; subject: string; mode: "mock" | "review"; questionIds: string[] };
 
 export type ExamRecords = {
   version: 1;
   selectedRound: string;
   attempts: ExamAttempt[];
+  customRounds?: CustomRound[];
 };
 
 export const EXAM_STORAGE_KEY = "knou:finals:records:v1";
@@ -64,6 +70,9 @@ function isAttempt(value: unknown): value is ExamAttempt {
   return typeof attempt.key === "string" && typeof attempt.subject === "string" &&
     typeof attempt.label === "string" && typeof attempt.signature === "string" &&
     typeof attempt.startedAt === "string" && typeof attempt.updatedAt === "string" &&
+    (attempt.mode === undefined || attempt.mode === "review" ||
+      (attempt.mode === "mock" && typeof attempt.deadline === "number" && Number.isFinite(attempt.deadline) &&
+        (attempt.submittedAt === undefined || typeof attempt.submittedAt === "string"))) &&
     Number.isInteger(attempt.total) && attempt.total! > 0 &&
     Number.isInteger(attempt.position) && attempt.position! >= 0 && attempt.position! < attempt.total! &&
     !!attempt.answers && typeof attempt.answers === "object" && !Array.isArray(attempt.answers) &&
@@ -78,6 +87,15 @@ export function parseRecords(raw: string | null): ExamRecords {
         version: 1,
         selectedRound: typeof stored.selectedRound === "string" ? stored.selectedRound : "",
         attempts: stored.attempts.filter(isAttempt),
+        customRounds: Array.isArray(stored.customRounds) ? stored.customRounds.filter((round: unknown): round is CustomRound => {
+          if (!round || typeof round !== "object") return false;
+          const r = round as Partial<CustomRound>;
+          return typeof r.key === "string" && typeof r.subject === "string" &&
+            (r.mode === "mock" || r.mode === "review") && Array.isArray(r.questionIds) &&
+            r.questionIds.length > 0 && r.questionIds.length <= 25 &&
+            r.questionIds.every(id => typeof id === "string") &&
+            new Set(r.questionIds).size === r.questionIds.length;
+        }) : [],
       };
     }
   } catch {
@@ -112,7 +130,7 @@ export function refreshRecordExplanations(records: ExamRecords, rounds: { info: 
 }
 
 function newAttempt(round: RoundInfo, timestamp: string): ExamAttempt {
-  return { ...round, startedAt: timestamp, updatedAt: timestamp, position: 0, answers: {} };
+  return { ...round, startedAt: timestamp, updatedAt: timestamp, position: 0, answers: {}, ...(round.mode === "mock" ? { deadline: Date.parse(timestamp) + 25 * 60 * 1000 } : {}) };
 }
 
 export function updateAttempt(
@@ -139,7 +157,9 @@ export function saveAnswer(
   timestamp = new Date().toISOString(),
 ) {
   return updateAttempt(records, round, (attempt) => {
-    if (Object.hasOwn(attempt.answers, question.id)) return attempt;
+    if (round.mode === "mock") {
+      if (attempt.submittedAt || (attempt.deadline !== undefined && Date.parse(timestamp) >= attempt.deadline)) return attempt;
+    } else if (Object.hasOwn(attempt.answers, question.id)) return attempt;
     return {
       ...attempt,
       answers: {
@@ -154,6 +174,21 @@ export function restartRound(records: ExamRecords, round: RoundInfo, timestamp =
   return { ...records, attempts: [...records.attempts, newAttempt(round, timestamp)] };
 }
 
+export function submitMock(records: ExamRecords, round: RoundInfo, timestamp = new Date().toISOString()) {
+  return updateAttempt(records, round, attempt => attempt.submittedAt ? attempt : { ...attempt, submittedAt: timestamp }, timestamp);
+}
+
+export function expireMocks(records: ExamRecords, now: number): ExamRecords {
+  let changed = false;
+  const attempts = records.attempts.map(attempt => {
+    if (attempt.mode !== "mock" || attempt.submittedAt || attempt.deadline === undefined || now < attempt.deadline) return attempt;
+    changed = true;
+    const timestamp = new Date(attempt.deadline).toISOString();
+    return { ...attempt, submittedAt: timestamp, updatedAt: timestamp };
+  });
+  return changed ? { ...records, attempts } : records;
+}
+
 export function attemptScore(attempt: ExamAttempt | undefined) {
   const answers = Object.values(attempt?.answers ?? {});
   const correct = answers.filter((answer) => answer.selectedIndex === answer.answerIndex).length;
@@ -161,7 +196,7 @@ export function attemptScore(attempt: ExamAttempt | undefined) {
 }
 
 export function exportRecords(attempts: ExamAttempt[], wrongOnly: boolean, timestamp = new Date().toISOString()) {
-  const entries = attempts.flatMap((attempt) => {
+  const entries = attempts.filter(attempt => attempt.mode !== "mock" || attempt.submittedAt).flatMap((attempt) => {
     const score = attemptScore(attempt);
     const answers = Object.values(attempt.answers)
       .filter((answer) => !wrongOnly || answer.selectedIndex !== answer.answerIndex)
@@ -186,7 +221,7 @@ export function exportRecords(attempts: ExamAttempt[], wrongOnly: boolean, times
         answeredAt: answer.answeredAt,
         ...(answer.reference ? { reference: answer.reference } : {}),
       }));
-    if (!answers.length) return [];
+    if (!answers.length && (wrongOnly || attempt.mode !== "mock" || !attempt.submittedAt)) return [];
     return [{
       subject: attempt.subject,
       round: attempt.label,
@@ -196,7 +231,8 @@ export function exportRecords(attempts: ExamAttempt[], wrongOnly: boolean, times
       answeredCount: score.answered,
       correctCount: score.correct,
       wrongCount: score.wrong,
-      completed: score.answered === attempt.total,
+      completed: attempt.mode === "mock" ? !!attempt.submittedAt : score.answered === attempt.total,
+      ...(attempt.mode === "mock" ? { submittedAt: attempt.submittedAt, scoreOutOf50: score.correct * 2 } : {}),
       answers,
     }];
   });
