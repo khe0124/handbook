@@ -180,6 +180,42 @@
   font-size: 0.875rem;
 }
 
+.knou-exam-question-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.knou-exam-difficulty {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  color: var(--kn-accent);
+  background: var(--kn-paper);
+  font-weight: 600;
+}
+
+.knou-exam-difficulty[data-level="중"] {
+  color: #7c5500;
+  background: #fff0cc;
+}
+
+.knou-exam-difficulty[data-level="상"] {
+  color: #783a32;
+  background: #fbe3df;
+}
+
+.knou-exam-difficulty-summary {
+  margin: -0.5rem 0 1.25rem;
+  color: var(--kn-muted);
+  font-size: 0.875rem;
+}
+
+.knou-exam-difficulty-summary small {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 .knou-exam-card h2 {
   margin: 1rem 0;
   font-size: 1.25rem;

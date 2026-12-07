@@ -31,6 +31,7 @@ function ExamRound({ questions, attempt, onMove, onAnswer, onRestart }: ExamRoun
   const answer = attempt?.answers[question.id]?.selectedIndex;
   const answered = answer !== undefined;
   const correct = answer === question.answerIndex;
+  const explanationIndices = answered && !correct ? [answer, question.answerIndex] : [question.answerIndex];
   const { answered: answeredCount, correct: correctCount, wrong: wrongCount } = attemptScore(attempt);
 
   const move = (nextPosition: number) => {
@@ -41,7 +42,10 @@ function ExamRound({ questions, attempt, onMove, onAnswer, onRestart }: ExamRoun
   return (
     <section className="knou-exam-card" aria-labelledby="knou-exam-question">
       <div className="knou-exam-progress">
-        <span>문제 {position + 1} / {questions.length}</span>
+        <div className="knou-exam-question-progress">
+          <span>문제 {position + 1} / {questions.length}</span>
+          {question.difficulty && <span className="knou-exam-difficulty" data-level={question.difficulty}>난이도 {question.difficulty}</span>}
+        </div>
         <span role="status">응답 {answeredCount} / {questions.length} · 정답 {correctCount} · 오답 {wrongCount}</span>
       </div>
       <h2 id="knou-exam-question" ref={heading} tabIndex={-1}>{question.question}</h2>
@@ -65,10 +69,10 @@ function ExamRound({ questions, attempt, onMove, onAnswer, onRestart }: ExamRoun
           <div className="knou-exam-feedback">
             <strong>{correct ? "정답입니다." : "오답입니다."} {choiceLabels[question.answerIndex]} {question.choices[question.answerIndex]}</strong>
             <ol className="knou-exam-choice-explanations" aria-label="보기별 해설">
-              {question.choices.map((choice, index) => (
+              {explanationIndices.map((index) => (
                 <li key={index} data-result={index === question.answerIndex ? "correct" : "wrong"} data-selected={index === answer || undefined}>
                   <div className="knou-exam-explanation-title">
-                    <strong>{choiceLabels[index]} {choice}</strong>
+                    <strong>{choiceLabels[index]} {question.choices[index]}</strong>
                     <span className="knou-exam-explanation-verdict">{index === question.answerIndex ? "정답 해설" : "오답 해설"}{index === answer ? " · 내 선택" : ""}</span>
                   </div>
                   <p>{question.choiceExplanations[index]}</p>
@@ -142,7 +146,7 @@ export default function ExamPage() {
 
   return (
     <div className="knou-exam">
-      <p>연습 문제은행 {questionBank.length}과목 · 총 {totalQuestions}문항. 보기를 고르면 정답과 오답의 이유를 함께 확인할 수 있습니다.</p>
+      <p>연습 문제은행 {questionBank.length}과목 · 총 {totalQuestions}문항. 보기를 고르면 선택한 답의 해설을 확인할 수 있습니다.</p>
       <div className="knou-exam-filters">
         <fieldset>
           <legend>과목</legend>
@@ -177,6 +181,12 @@ export default function ExamPage() {
           </div>
         </fieldset>
       </div>
+      {round.questions.every((question) => question.difficulty) && (
+        <p className="knou-exam-difficulty-summary">
+          난이도 추정 · {["하", "중", "상"].map((level) => `${level} ${round.questions.filter((question) => question.difficulty === level).length}문항`).join(" · ")}
+          <small>하: 개념 확인 / 중: 적용·단일 계산 / 상: 복합 계산·실행 추적</small>
+        </p>
+      )}
       <ExamResultExport key={round.info.key} attempts={records.attempts} current={attempt} roundLabel={round.info.label} saveFailed={saveFailed} />
       <details className="knou-exam-papers" key={subject.name}>
         <summary>{subject.name} 과년도 기출 자료</summary>

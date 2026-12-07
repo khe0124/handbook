@@ -1,12 +1,7 @@
 import practiceBank from "./pastPaperPractice.json";
+import type { ExamQuestion } from "./examRecords";
 
-type PracticeQuestion = {
-  id: string;
-  question: string;
-  choices: string[];
-  answerIndex: number;
-  explanation: string;
-  choiceExplanations: string[];
+type PracticeQuestion = ExamQuestion & {
   reference: { label: string; href: string };
 };
 

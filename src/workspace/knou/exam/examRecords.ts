@@ -5,6 +5,7 @@ export type ExamQuestion = {
   answerIndex: number;
   explanation: string;
   choiceExplanations: string[];
+  difficulty?: string;
   reference?: { label: string; href: string };
 };
 
@@ -102,6 +103,7 @@ export function refreshRecordExplanations(records: ExamRecords, rounds: { info: 
           ...answer,
           explanation: question.explanation,
           choiceExplanations: question.choiceExplanations,
+          difficulty: question.difficulty,
         } : answer];
       }));
       return { ...attempt, answers };
@@ -179,6 +181,7 @@ export function exportRecords(attempts: ExamAttempt[], wrongOnly: boolean, times
         },
         isCorrect: answer.selectedIndex === answer.answerIndex,
         explanation: answer.explanation,
+        ...(answer.difficulty ? { difficulty: answer.difficulty } : {}),
         ...(answer.choiceExplanations ? { choiceExplanations: answer.choiceExplanations } : {}),
         answeredAt: answer.answeredAt,
         ...(answer.reference ? { reference: answer.reference } : {}),
